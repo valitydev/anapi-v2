@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Set;
 
 @Builder
 @Data
@@ -19,5 +20,11 @@ public class AccessData {
     @Nullable
     private final String reportId;
     private final String realm;
+    @Nullable
+    private final String reportPartyId;
+    @Nullable
+    private final String reportShopId;
+    @Nullable
+    private final Set<String> reportFileIds;
 
 }

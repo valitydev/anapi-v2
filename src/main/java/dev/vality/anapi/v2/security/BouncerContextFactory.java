@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Component
@@ -88,11 +89,16 @@ public class BouncerContextFactory {
             return null;
         }
         return new ContextReports().setReport(new Report().setId(ctx.getReportId())
-                .setParty(ctx.getPartyId() != null
-                        ? new Entity().setId(ctx.getPartyId()) : null)
-                .setShop(ctx.getShopIds() != null && ctx.getShopIds().size() == 1
-                        ? new Entity().setId(ctx.getShopIds().getFirst()) : null)
-                .setFiles(ctx.getFileId() != null
-                        ? Set.of(new Entity().setId(ctx.getFileId())) : null));
+                .setParty(ctx.getReportPartyId() != null
+                        ? new Entity().setId(ctx.getReportPartyId()) : null)
+                .setShop(ctx.getReportShopId() != null
+                        ? new Entity().setId(ctx.getReportShopId()) : null)
+                .setFiles(toEntities(ctx.getReportFileIds())));
+    }
+
+    private static Set<Entity> toEntities(Set<String> ids) {
+        return ids == null ? null : ids.stream()
+                .map(id -> new Entity().setId(id))
+                .collect(Collectors.toSet());
     }
 }

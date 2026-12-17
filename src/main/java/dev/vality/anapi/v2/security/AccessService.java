@@ -30,7 +30,7 @@ public class AccessService {
     private boolean authEnabled;
 
     public void checkUserAccess(AccessData accessData) {
-        getRestrictedShops(accessData, null);
+        getRestrictedShops(accessData, accessData.getShopIds());
     }
 
     public List<String> getRestrictedShops(AccessData accessData) {
@@ -93,6 +93,9 @@ public class AccessService {
                 .shopIds(shopIds)
                 .fileId(accessData.getFileId())
                 .reportId(accessData.getReportId())
+                .reportPartyId(accessData.getReportPartyId())
+                .reportShopId(accessData.getReportShopId())
+                .reportFileIds(accessData.getReportFileIds())
                 .tokenId(token.getToken().getId())
                 .userId(token.getToken().getSubject())
                 .build();

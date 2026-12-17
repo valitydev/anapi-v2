@@ -6,7 +6,7 @@
     <parent>
         <groupId>dev.vality</groupId>
         <artifactId>service-parent-pom</artifactId>
-        <version>4.0.0</version>
+        <version>4.0.2</version>
     </parent>
 
     <artifactId>anapi-v2</artifactId>
@@ -25,6 +25,7 @@
         <exposed.ports>${server.port} ${management.port}</exposed.ports>
         <dockerfile.registry>${env.REGISTRY}</dockerfile.registry>
         <jjwt-version>0.13.0</jjwt-version>
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
     <dependencies>
@@ -66,7 +67,7 @@
         </dependency>
         <dependency>
             <groupId>dev.vality.geck</groupId>
-            <artifactId>serializer</artifactId>
+            <artifactId>common</artifactId>
         </dependency>
         <dependency>
             <groupId>dev.vality</groupId>
@@ -139,6 +140,11 @@
         </dependency>
 
         <!--test-->
+        <dependency>
+            <groupId>dev.vality.geck</groupId>
+            <artifactId>serializer</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>

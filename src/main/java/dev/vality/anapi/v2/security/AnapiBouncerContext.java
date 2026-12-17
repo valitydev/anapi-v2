@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Set;
 
 @Builder
 @Data
@@ -16,6 +17,9 @@ public class AnapiBouncerContext {
     private final List<String> shopIds;
     private final String reportId;
     private final String fileId;
+    private final String reportPartyId;
+    private final String reportShopId;
+    private final Set<String> reportFileIds;
 
 
 }
