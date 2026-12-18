@@ -6,6 +6,7 @@ import dev.vality.anapi.v2.testutil.OpenApiUtil;
 import dev.vality.anapi.v2.testutil.RandomUtil;
 import dev.vality.bouncer.decisions.ArbiterSrv;
 import dev.vality.orgmanagement.AuthContextProviderSrv;
+import dev.vality.reporter.FileMeta;
 import dev.vality.reporter.ReportingSrv;
 import lombok.SneakyThrows;
 import org.apache.thrift.TException;
@@ -73,11 +74,14 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
         when(orgManagerClient.getUserContext(any())).thenReturn(createContextFragment());
         when(bouncerClient.judge(any(), any())).thenReturn(createJudgementAllowed());
         int reportId = randomInt(1, 1000);
+        var params = getReportsRequiredParams();
+        when(reporterClient.getReport(reportId)).thenReturn(
+                createReport(reportId).setPartyId(params.getFirst("partyID")));
         mvc.perform(post("/lk/v2/reports/{reportId}/cancel", reportId)
                         .header("Authorization", "Bearer " + generateSimpleJwt())
                         .header("X-Request-ID", RandomUtil.randomRequestId())
                         .header("X-Request-Deadline", Instant.now().plus(1, ChronoUnit.DAYS).toString())
-                        .params(getReportsRequiredParams())
+                        .params(params)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(""))
                 .andDo(print())
@@ -85,6 +89,7 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
                 .andExpect(jsonPath("$").doesNotExist());
         verify(orgManagerClient, times(1)).getUserContext(any());
         verify(bouncerClient, times(1)).judge(any(), any());
+        verify(reporterClient, times(1)).getReport(reportId);
         verify(reporterClient, times(1)).cancelReport(reportId);
     }
 
@@ -95,11 +100,14 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
         when(bouncerClient.judge(any(), any())).thenReturn(createJudgementAllowed());
         int reportId = randomInt(1, 1000);
         doThrow(new TException()).when(reporterClient).cancelReport(reportId);
+        var params = getReportsRequiredParams();
+        when(reporterClient.getReport(reportId)).thenReturn(
+                createReport(reportId).setPartyId(params.getFirst("partyID")));
         mvc.perform(post("/lk/v2/reports/{reportId}/cancel", reportId)
                         .header("Authorization", "Bearer " + generateSimpleJwt())
                         .header("X-Request-ID", RandomUtil.randomRequestId())
                         .header("X-Request-Deadline", Instant.now().plus(1, ChronoUnit.DAYS).toString())
-                        .params(getReportsRequiredParams())
+                        .params(params)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(""))
                 .andDo(print())
@@ -107,6 +115,7 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
                 .andExpect(jsonPath("$").doesNotExist());
         verify(orgManagerClient, times(1)).getUserContext(any());
         verify(bouncerClient, times(1)).judge(any(), any());
+        verify(reporterClient, times(1)).getReport(reportId);
         verify(reporterClient, times(1)).cancelReport(reportId);
     }
 
@@ -142,11 +151,15 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
         String reportId = randomIntegerAsString(1, 1000);
         String fileId = randomIntegerAsString(1, 1000);
         when(reporterClient.generatePresignedUrl(eq(fileId), any())).thenReturn("www.google.ru");
+        var params = OpenApiUtil.getReportsRequiredParams();
+        when(reporterClient.getReport(Long.parseLong(reportId))).thenReturn(
+                createReport(Long.parseLong(reportId)).setPartyId(params.getFirst("partyID"))
+                        .setFiles(List.of(new FileMeta().setFileId(fileId))));
         mvc.perform(get("/lk/v2/reports/{reportID}/files/{fileID}/download", reportId, fileId)
                         .header("Authorization", "Bearer " + generateSimpleJwt())
                         .header("X-Request-ID", RandomUtil.randomRequestId())
                         .header("X-Request-Deadline", Instant.now().plus(1, ChronoUnit.DAYS).toString())
-                        .params(OpenApiUtil.getReportsRequiredParams())
+                        .params(params)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(""))
                 .andDo(print())
@@ -154,6 +167,7 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
                 .andExpect(jsonPath("$").exists());
         verify(orgManagerClient, times(1)).getUserContext(any());
         verify(bouncerClient, times(1)).judge(any(), any());
+        verify(reporterClient, times(1)).getReport(Long.parseLong(reportId));
         verify(reporterClient, times(1)).generatePresignedUrl(eq(fileId), notNull());
     }
 
@@ -163,12 +177,14 @@ class ReportsTest extends AbstractKeycloakOpenIdAsWiremockConfig {
         when(orgManagerClient.getUserContext(any())).thenReturn(createContextFragment());
         when(bouncerClient.judge(any(), any())).thenReturn(createJudgementAllowed());
         long reportId = randomInt(1, 1000);
-        when(reporterClient.getReport(reportId)).thenReturn(createReport(reportId));
+        var params = OpenApiUtil.getCreateReportRequiredParams();
+        when(reporterClient.getReport(reportId)).thenReturn(
+                createReport(reportId).setPartyId(params.getFirst("partyID")));
         mvc.perform(get("/lk/v2/reports/{reportID}", reportId)
                         .header("Authorization", "Bearer " + generateSimpleJwt())
                         .header("X-Request-ID", RandomUtil.randomRequestId())
                         .header("X-Request-Deadline", Instant.now().plus(1, ChronoUnit.DAYS).toString())
-                        .params(OpenApiUtil.getCreateReportRequiredParams())
+                        .params(params)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(""))
                 .andDo(print())

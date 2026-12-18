@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,12 +41,8 @@ public class ReportsApiDelegateService implements ReportsApiDelegate {
                                              Long reportID,
                                              String xRequestDeadline) {
         DeadlineUtil.checkDeadline(xRequestDeadline, xRequestID);
-        accessService.checkUserAccess(
-                AccessData.builder()
-                        .operationId("CancelReport")
-                        .partyId(partyID)
-                        .reportId(String.valueOf(reportID))
-                        .build());
+        var stored = getOwnedReport(partyID, reportID);
+        accessService.checkUserAccess(reportAccessData("CancelReport", partyID, stored, null));
         reporterService.cancelReport(reportID);
         log.info("<- Res [202]: xRequestID={}", xRequestID);
         return ResponseEntity.accepted().build();
@@ -73,13 +71,11 @@ public class ReportsApiDelegateService implements ReportsApiDelegate {
     public ResponseEntity<ReportLink> downloadFile(String xRequestID, String partyID, Long reportID, String fileID,
                                                    String xRequestDeadline) {
         DeadlineUtil.checkDeadline(xRequestDeadline, xRequestID);
-        accessService.checkUserAccess(
-                AccessData.builder()
-                        .operationId("DownloadFile")
-                        .partyId(partyID)
-                        .fileId(fileID)
-                        .reportId(String.valueOf(reportID))
-                        .build());
+        var stored = getOwnedReport(partyID, reportID);
+        if (!fileIds(stored).contains(fileID)) {
+            throw ReporterService.reportNotFound(reportID, null);
+        }
+        accessService.checkUserAccess(reportAccessData("DownloadFile", partyID, stored, fileID));
         var response = reporterService.getDownloadUrl(fileID,
                 TypeUtil.temporalToString(LocalDateTime.now().plusSeconds(reportLifetimeSec)));
         log.info("<- Res [200]: xRequestID={}", xRequestID);
@@ -89,13 +85,9 @@ public class ReportsApiDelegateService implements ReportsApiDelegate {
     @Override
     public ResponseEntity<Report> getReport(String xRequestID, String partyID, Long reportID, String xRequestDeadline) {
         DeadlineUtil.checkDeadline(xRequestDeadline, xRequestID);
-        accessService.checkUserAccess(
-                AccessData.builder()
-                        .operationId("GetReport")
-                        .partyId(partyID)
-                        .reportId(String.valueOf(reportID))
-                        .build());
-        var response = reporterService.getReport(reportID);
+        var stored = getOwnedReport(partyID, reportID);
+        accessService.checkUserAccess(reportAccessData("GetReport", partyID, stored, null));
+        var response = reporterService.toReport(stored);
         log.info("<- Res [200]: xRequestID={}", xRequestID);
         return ResponseEntity.ok(response);
     }
@@ -128,4 +120,31 @@ public class ReportsApiDelegateService implements ReportsApiDelegate {
         return ResponseEntity.ok(response);
     }
 
+    private dev.vality.reporter.Report getOwnedReport(String partyID, Long reportID) {
+        var stored = reporterService.getStoredReport(reportID);
+        if (!partyID.equals(stored.getPartyId())) {
+            log.warn("Report belongs to another party: reportId={}, requestedPartyId={}", reportID, partyID);
+            throw ReporterService.reportNotFound(reportID, null);
+        }
+        return stored;
+    }
+
+    private static AccessData reportAccessData(String operationId, String partyID,
+                                               dev.vality.reporter.Report stored, String fileID) {
+        return AccessData.builder()
+                .operationId(operationId)
+                .partyId(partyID)
+                .reportId(String.valueOf(stored.getReportId()))
+                .fileId(fileID)
+                .reportPartyId(stored.getPartyId())
+                .reportShopId(stored.getShopId())
+                .reportFileIds(fileIds(stored))
+                .build();
+    }
+
+    private static Set<String> fileIds(dev.vality.reporter.Report stored) {
+        return stored.getFiles() == null ? Set.of() : stored.getFiles().stream()
+                .map(dev.vality.reporter.FileMeta::getFileId)
+                .collect(Collectors.toSet());
+    }
 }

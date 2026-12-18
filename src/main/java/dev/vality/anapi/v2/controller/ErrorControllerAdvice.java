@@ -87,13 +87,13 @@ public class ErrorControllerAdvice {
     @ExceptionHandler({AccessDeniedException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public void handleAccessDeniedException(AccessDeniedException e) {
-        log.warn("<- Res [403]: Request denied access", e);
+        log.warn("<- Res [403]: Request denied access: {}", e.getMessage());
     }
 
     @ExceptionHandler({AuthorizationException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public void handleAccessDeniedException(AuthorizationException e) {
-        log.warn("<- Res [403]: Request denied access", e);
+        log.warn("<- Res [403]: Request denied access: {}", e.getMessage());
     }
 
     @ExceptionHandler(NotFoundException.class)
